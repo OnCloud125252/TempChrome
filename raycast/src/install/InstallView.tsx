@@ -3,6 +3,7 @@ import { showFailureToast } from "@raycast/utils";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import {
   AbortedError,
+  BundleRestoreError,
   ChromiumRunningError,
   ExtractionError,
   InstallPathError,
@@ -109,6 +110,7 @@ function renderMarkdown(
   phase: Phase,
   errorMessage: string | null,
   errorKind: string,
+  priorBundleGone: boolean,
 ): string {
   const revision = progress && "revision" in progress && progress.revision ? progress.revision : null;
 
@@ -142,10 +144,6 @@ function renderMarkdown(
   }
 
   if (phase === "failed") {
-    const priorBundleGone =
-      typeof errorMessage === "string" &&
-      errorMessage.startsWith("Chromium bundle at ") &&
-      errorMessage.includes(" is no longer present. ");
     const remediationLines = priorBundleGone
       ? [
           "",
@@ -205,6 +203,7 @@ function errorTitle(error: unknown): string {
   if (error instanceof ChromiumRunningError) return "Chromium is running";
   if (error instanceof NetworkError) return "Download failed";
   if (error instanceof ExtractionError) return "Extraction failed";
+  if (error instanceof BundleRestoreError) return "Install path left without Chromium";
   if (error instanceof InstallPathError) return "Could not write to install path";
   if (error instanceof AbortedError) return "Install cancelled";
   return "Install failed";
@@ -218,6 +217,7 @@ export default function InstallView(): JSX.Element {
   const [phase, setPhase] = useState<Phase>("running");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<string>("Install failed");
+  const [priorBundleGone, setPriorBundleGone] = useState(false);
 
   const lastUpdateRef = useRef<{ at: number; stage: string; percent: number }>({
     at: 0,
@@ -310,12 +310,15 @@ export default function InstallView(): JSX.Element {
         if (effectDisposed) {
           return;
         }
-        const isAbort = error instanceof AbortedError || controller.signal.aborted;
+        // Only a real AbortedError counts as a cancellation. Checking the signal
+        // as well would relabel a genuine failure as "cancelled" whenever the
+        // user had already pressed cancel, hiding the error from them.
+        const isAbort = error instanceof AbortedError;
         setPhase(isAbort ? "cancelled" : "failed");
         setErrorMessage(error instanceof Error ? error.message : String(error));
-        const wrapped = isAbort && !(error instanceof AbortedError) ? new AbortedError() : error;
-        setErrorKind(errorTitle(wrapped));
-        await showFailureToast(wrapped, { title: errorTitle(wrapped) });
+        setPriorBundleGone(error instanceof BundleRestoreError);
+        setErrorKind(errorTitle(error));
+        await showFailureToast(error, { title: errorTitle(error) });
       }
     };
 
@@ -328,8 +331,9 @@ export default function InstallView(): JSX.Element {
   }, [binaryPath, appBundlePath, handleProgress]);
 
   const handleCancel = useCallback(() => {
+    // Only request the abort. The phase is set from the actual outcome, because
+    // a cancel raised after the bundle swap cannot stop the install any more.
     abortRef.current?.abort();
-    setPhase("cancelled");
   }, []);
 
   const handleCopyErrorDetails = useCallback(async () => {
@@ -351,7 +355,15 @@ export default function InstallView(): JSX.Element {
     await popToRoot();
   }, []);
 
-  const markdown = renderMarkdown(appBundlePath, progress, downloadStats, phase, errorMessage, errorKind);
+  const markdown = renderMarkdown(
+    appBundlePath,
+    progress,
+    downloadStats,
+    phase,
+    errorMessage,
+    errorKind,
+    priorBundleGone,
+  );
   const navigationTitle = renderNavigationTitle(progress, phase);
 
   const revision = progress && "revision" in progress && progress.revision ? progress.revision : null;
