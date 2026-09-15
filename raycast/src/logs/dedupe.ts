@@ -26,11 +26,7 @@ export function collapseConsecutive(rows: BufferedRow[]): DisplayRow[] {
   for (const buffered of rows) {
     const last = display.length > 0 ? display[display.length - 1] : null;
     const currentText = rowComparableText(buffered.row);
-    if (
-      last &&
-      last.row.type === buffered.row.type &&
-      rowComparableText(last.row) === currentText
-    ) {
+    if (last && last.row.type === buffered.row.type && rowComparableText(last.row) === currentText) {
       last.count += 1;
       last.lastTime = timeOf(buffered.row) ?? last.lastTime;
       last.lastReceivedAt = buffered.receivedAt;

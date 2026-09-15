@@ -95,11 +95,7 @@ function isAbortErrorLike(error: unknown): boolean {
   if (error instanceof Error && error.name === "AbortError") {
     return true;
   }
-  if (
-    typeof DOMException !== "undefined" &&
-    error instanceof DOMException &&
-    error.name === "AbortError"
-  ) {
+  if (typeof DOMException !== "undefined" && error instanceof DOMException && error.name === "AbortError") {
     return true;
   }
   return false;
@@ -110,9 +106,7 @@ async function ensureParentDir(appBundlePath: string): Promise<void> {
   try {
     await fs.promises.mkdir(parent, { recursive: true });
   } catch (error) {
-    throw new InstallPathError(
-      `Cannot create install target parent directory ${parent}: ${(error as Error).message}`,
-    );
+    throw new InstallPathError(`Cannot create install target parent directory ${parent}: ${(error as Error).message}`);
   }
 }
 
@@ -178,8 +172,7 @@ async function streamDownloadToFile(
 
   const totalHeader = response.headers.get("content-length");
   const bodyBytes = totalHeader ? parseInt(totalHeader, 10) || null : null;
-  const bytesTotal =
-    bodyBytes !== null && effectiveFlags === "a" ? bodyBytes + effectiveResumeBytes : bodyBytes;
+  const bytesTotal = bodyBytes !== null && effectiveFlags === "a" ? bodyBytes + effectiveResumeBytes : bodyBytes;
 
   let bytesDownloaded = effectiveResumeBytes;
   onProgress({ stage: "download", bytesDownloaded, bytesTotal, revision });
@@ -235,11 +228,7 @@ async function runUnzip(
         return;
       }
       if (code !== 0) {
-        reject(
-          new ExtractionError(
-            `unzip exited with code ${code}${stderrBuffer ? `: ${stderrBuffer.trim()}` : ""}`,
-          ),
-        );
+        reject(new ExtractionError(`unzip exited with code ${code}${stderrBuffer ? `: ${stderrBuffer.trim()}` : ""}`));
         return;
       }
       resolve();
@@ -269,11 +258,9 @@ async function runXattrClear(
         return;
       }
       if (code !== 0) {
-        void reportError(
-          "xattr clear failed (install)",
-          new Error(`xattr -cr exited with code ${code}`),
-          { silent: true },
-        );
+        void reportError("xattr clear failed (install)", new Error(`xattr -cr exited with code ${code}`), {
+          silent: true,
+        });
       }
       resolve();
     });
@@ -356,15 +343,7 @@ export async function runInstall(opts: RunInstallOptions): Promise<{ revision: s
 
     signal.throwIfAborted();
     const zipUrl = `${SNAPSHOT_BASE_URL}/${platform}/${revision}/chrome-mac.zip`;
-    await streamDownloadToFile(
-      zipUrl,
-      partPath,
-      signal,
-      revision,
-      onProgress,
-      resumeFromBytes,
-      flags,
-    );
+    await streamDownloadToFile(zipUrl, partPath, signal, revision, onProgress, resumeFromBytes, flags);
     signal.throwIfAborted();
     await fs.promises.rename(partPath, zipPath);
     // From this point, partPath no longer exists; null it so the finally block doesn't re-delete.

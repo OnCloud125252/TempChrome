@@ -1,13 +1,4 @@
-import {
-  Action,
-  ActionPanel,
-  Clipboard,
-  Detail,
-  Icon,
-  popToRoot,
-  showToast,
-  Toast,
-} from "@raycast/api";
+import { Action, ActionPanel, Clipboard, Detail, Icon, popToRoot, showToast, Toast } from "@raycast/api";
 import { showFailureToast } from "@raycast/utils";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -49,8 +40,7 @@ const STAGE_DESCRIPTIONS: Record<InstallProgress["stage"], string> = {
   "resolve-revision": `Fetching the latest Chromium snapshot revision number from \`${SNAPSHOT_ORIGIN}\`.`,
   download: `Streaming the Chromium snapshot archive from \`${SNAPSHOT_ORIGIN}\` directly into a temporary file. Press **⌘.** at any time to cancel.`,
   extract: "Unzipping the archive into a temporary directory.",
-  preflight:
-    "Re-checking that no Chromium process is running at the target path before we swap the bundle in.",
+  preflight: "Re-checking that no Chromium process is running at the target path before we swap the bundle in.",
   swap: "Moving the newly extracted `Chromium.app` into place at the install target.",
   xattr: "Clearing macOS quarantine attributes so Chromium can launch without a Gatekeeper prompt.",
   cleanup: "Removing the temporary archive and extraction directory.",
@@ -73,15 +63,9 @@ function formatEta(seconds: number | null): string {
   return `${minutes}m ${remainingSeconds.toString().padStart(2, "0")}s`;
 }
 
-function renderProgressBar(
-  bytesDownloaded: number,
-  bytesTotal: number | null,
-  stats: DownloadStats | null,
-): string[] {
+function renderProgressBar(bytesDownloaded: number, bytesTotal: number | null, stats: DownloadStats | null): string[] {
   const speedText =
-    stats && stats.speedBytesPerSecond > 0
-      ? `${formatMegabytes(stats.speedBytesPerSecond)} MB/s`
-      : null;
+    stats && stats.speedBytesPerSecond > 0 ? `${formatMegabytes(stats.speedBytesPerSecond)} MB/s` : null;
 
   if (bytesTotal === null || bytesTotal <= 0) {
     const parts = [`**Downloaded** ${formatMegabytes(bytesDownloaded)} MB`];
@@ -126,8 +110,7 @@ function renderMarkdown(
   errorMessage: string | null,
   errorKind: string,
 ): string {
-  const revision =
-    progress && "revision" in progress && progress.revision ? progress.revision : null;
+  const revision = progress && "revision" in progress && progress.revision ? progress.revision : null;
 
   if (phase === "done") {
     const rev = revision ?? "";
@@ -368,18 +351,10 @@ export default function InstallView(): JSX.Element {
     await popToRoot();
   }, []);
 
-  const markdown = renderMarkdown(
-    appBundlePath,
-    progress,
-    downloadStats,
-    phase,
-    errorMessage,
-    errorKind,
-  );
+  const markdown = renderMarkdown(appBundlePath, progress, downloadStats, phase, errorMessage, errorKind);
   const navigationTitle = renderNavigationTitle(progress, phase);
 
-  const revision =
-    progress && "revision" in progress && progress.revision ? progress.revision : null;
+  const revision = progress && "revision" in progress && progress.revision ? progress.revision : null;
   const showDownloadMeta = progress?.stage === "download";
 
   const metadata = (
@@ -388,10 +363,7 @@ export default function InstallView(): JSX.Element {
       <Detail.Metadata.Label title="Source" text={SNAPSHOT_ORIGIN} />
       {revision ? <Detail.Metadata.Label title="Revision" text={revision} /> : null}
       <Detail.Metadata.Separator />
-      <Detail.Metadata.Label
-        title="Stage"
-        text={progress ? STAGE_LABELS[progress.stage] : "Starting"}
-      />
+      <Detail.Metadata.Label title="Stage" text={progress ? STAGE_LABELS[progress.stage] : "Starting"} />
       {showDownloadMeta && progress.bytesTotal ? (
         <Detail.Metadata.Label
           title="Downloaded"
@@ -399,16 +371,10 @@ export default function InstallView(): JSX.Element {
         />
       ) : null}
       {showDownloadMeta && !progress.bytesTotal ? (
-        <Detail.Metadata.Label
-          title="Downloaded"
-          text={`${formatMegabytes(progress.bytesDownloaded)} MB`}
-        />
+        <Detail.Metadata.Label title="Downloaded" text={`${formatMegabytes(progress.bytesDownloaded)} MB`} />
       ) : null}
       {showDownloadMeta && downloadStats && downloadStats.speedBytesPerSecond > 0 ? (
-        <Detail.Metadata.Label
-          title="Speed"
-          text={`${formatMegabytes(downloadStats.speedBytesPerSecond)} MB/s`}
-        />
+        <Detail.Metadata.Label title="Speed" text={`${formatMegabytes(downloadStats.speedBytesPerSecond)} MB/s`} />
       ) : null}
       {showDownloadMeta && downloadStats && downloadStats.etaSeconds !== null ? (
         <Detail.Metadata.Label title="ETA" text={formatEta(downloadStats.etaSeconds)} />

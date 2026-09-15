@@ -20,18 +20,8 @@ import { showFailureToast } from "@raycast/utils";
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readRegistry } from "../profiles/autoCleanup";
 import { reportError } from "../utils/reportError";
-import {
-  type BufferedRow,
-  collapseConsecutive,
-  type DisplayRow,
-  expandWithoutDedupe,
-} from "./dedupe";
-import {
-  type LogRow,
-  reconstructStructuredLine,
-  rowSourceText,
-  type StructuredLine,
-} from "./parser";
+import { type BufferedRow, collapseConsecutive, type DisplayRow, expandWithoutDedupe } from "./dedupe";
+import { type LogRow, reconstructStructuredLine, rowSourceText, type StructuredLine } from "./parser";
 import { severityMeta } from "./severity";
 import { createTailer } from "./tailer";
 import { useProcessPresence } from "./useProcessPresence";
@@ -49,14 +39,7 @@ const SEVERITY_FILTERS = [
 ] as const;
 type SeverityFilter = (typeof SEVERITY_FILTERS)[number]["value"];
 
-type TailerState =
-  | "INIT"
-  | "WAITING"
-  | "LIVE"
-  | "ENDED_PERSISTENT"
-  | "SWEPT"
-  | "ORPHANED"
-  | "LOG_GONE";
+type TailerState = "INIT" | "WAITING" | "LIVE" | "ENDED_PERSISTENT" | "SWEPT" | "ORPHANED" | "LOG_GONE";
 
 type LogViewerProps = { profileDir: string };
 
@@ -269,8 +252,7 @@ export default function LogViewer({ profileDir }: LogViewerProps): JSX.Element {
     return dedupe ? collapseConsecutive(filtered) : expandWithoutDedupe(filtered);
   }, [buffer, dedupe, severityFilter]);
 
-  const newestDisplayId =
-    displayRows.length > 0 ? displayRows[displayRows.length - 1].id : undefined;
+  const newestDisplayId = displayRows.length > 0 ? displayRows[displayRows.length - 1].id : undefined;
   const newestIdRef = useRef<string | undefined>(newestDisplayId);
 
   useEffect(() => {
@@ -547,10 +529,7 @@ export default function LogViewer({ profileDir }: LogViewerProps): JSX.Element {
                   />
                 ) : null}
                 <List.Item.Detail.Metadata.Separator />
-                <List.Item.Detail.Metadata.Label
-                  title="Message"
-                  text={(row as StructuredLine).message}
-                />
+                <List.Item.Detail.Metadata.Label title="Message" text={(row as StructuredLine).message} />
               </List.Item.Detail.Metadata>
             ) : (
               <List.Item.Detail.Metadata>
@@ -568,19 +547,10 @@ export default function LogViewer({ profileDir }: LogViewerProps): JSX.Element {
               title={truncateForTitle(titleText)}
               icon={{ source: meta.icon, tintColor: meta.tint }}
               accessories={accessories}
-              detail={
-                <List.Item.Detail
-                  markdown={"```\n" + reconstructed + "\n```"}
-                  metadata={metadata}
-                />
-              }
+              detail={<List.Item.Detail markdown={"```\n" + reconstructed + "\n```"} metadata={metadata} />}
               actions={
                 <ActionPanel>
-                  <Action
-                    title="Copy Line"
-                    icon={Icon.CopyClipboard}
-                    onAction={() => void copyLine(display)}
-                  />
+                  <Action title="Copy Line" icon={Icon.CopyClipboard} onAction={() => void copyLine(display)} />
                   <Action
                     title="Copy with Context"
                     icon={Icon.CopyClipboard}
