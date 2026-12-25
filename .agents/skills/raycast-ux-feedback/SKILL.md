@@ -1,116 +1,46 @@
 ---
 name: raycast-ux-feedback
-description: Project-wide UX policy for Raycast commands in this repo — every user-triggered action MUST wire up a toast (or HUD) for feedback AND a keyboard shortcut for discoverability. Use when adding or modifying any `Action`, `Action.Push`, `Action.SubmitForm`, `<List>`, `<Form>`, or `<Detail>` in `raycast/src/`. Also use when touching `handleXxx` functions that drive actions, when designing a new command, or when reviewing a PR that adds UI.
+description: UX policy for the Raycast extension in `raycast/src/`. Every action gives feedback and has a keyboard shortcut. Read it before you add, change, or review an `Action`, a `List`, a `Form`, a `Detail`, or a command.
 ---
 
-# Raycast UX Feedback & Shortcuts
+# Raycast feedback and shortcuts
 
-Every user-triggered action in this extension must give **two things**:
+Raycast has no status bar that an extension can change.
+Toasts and HUDs tell the user what happened, and shortcuts show what the user can do.
 
-1. **Visible feedback** — a `Toast` (in-view) or `showHUD` (post-dismiss) so the user knows what happened.
-2. **A keyboard shortcut** — except for the single primary action per ActionPanel, which binds to ⏎ automatically.
+## Feedback
 
-Raycast's "bottom bar" is not customizable, but these two mechanisms fully replace it: toasts show *what happened*, and shortcuts surface *what you can do* in the ⌘K panel.
+- **Long work:** show an `Animated` toast, and change the same toast to `Success` when the work ends.
+- **Error:** hide the animated toast, then call `showFailureToast(error, { title })` from `@raycast/utils`.
+- **The view closes:** use `showHUD`, because a toast belongs to the open window.
+- **`no-view` command:** use `showHUD` with details, such as the profile ID and the flag count. `showFailureToast` is fine for errors, because Raycast shows a toast as a HUD when the window is closed.
+- **Bulk or destructive work:** ask with `confirmAlert` and `Alert.ActionStyle.Destructive` first. Then report amounts, such as the number of profiles and the freed size.
+- **Nothing to do:** use a `Failure` toast, so that it does not look like a success.
 
-## Rule 1: Feedback on every action
+## Shortcuts
 
-| Action outcome           | Use                                           |
-| ------------------------ | --------------------------------------------- |
-| Starts long-running work | `showToast({ style: Animated, title: "…" })` — keep the handle, mutate on completion |
-| Success (stays in view)  | Same toast, set `toast.style = Success`; set `toast.title` + optional `toast.message` |
-| Success (dismisses view) | `toast.hide()` then `showHUD("…")` or `popToRoot()` — HUD shows a system banner after close |
-| Failure                  | `showFailureToast(error, { title: "…" })` from `@raycast/utils` |
-| Destructive completed    | Success toast with **quantitative detail** ("Freed 45 MB", "Deleted 3 profiles") |
-| Nothing-to-do            | `showToast({ style: Failure, title: "Nothing to delete" })` — failure-style so it reads as a blocker, not a success |
+Return runs the first action of an `ActionPanel`. Every other action needs a `shortcut`.
+Use `Keyboard.Shortcut.Common.*` when one fits, because `@raycast/prefer-common-shortcut` warns about a copy of its keys.
+These are the project conventions for the rest:
 
-### Animated → Success/Failure pattern
+| Intent | Shortcut |
+|--------|----------|
+| Second primary action, or edit | ⌘⏎ |
+| Back to the root list | ⌘[ |
+| Delete one item | ⌃X |
+| Delete all, or clear | ⇧⌘⌫ |
+| Reset a form | ⇧⌘R |
+| Tool action | ⇧⌘ and a letter |
+| Open a subview from the root list | ⌘ and the first letter of its name |
 
-```ts
-const toast = await showToast({
-  style: Toast.Style.Animated,
-  title: "Deleting profile…",
-});
-try {
-  await doWork();
-  toast.style = Toast.Style.Success;
-  toast.title = "Deleted";
-  toast.message = `Freed ${formatBytes(size)}`;
-} catch (error) {
-  toast.hide();
-  await showFailureToast(error, { title: "Delete failed" });
-}
-```
+- Do not use ⌘K or ⌘P. Raycast reserves them.
+- Do not use one shortcut twice in an `ActionPanel`, because only one of the actions gets it.
+- Show the shortcut of a root list item with `accessories={[{ tag: "⌘L" }]}`, because Raycast does not show it in the row.
 
-### no-view commands
+## Views
 
-`no-view` commands (like `launch.ts`) have no panel to host a toast — use `showHUD` only. Enrich the message with details: profile ID, flag count, mode flags. Don't leave users guessing what just happened.
+- Set `navigationTitle` on every `List`, `Form`, and `Detail`.
+- Use `searchBarPlaceholder` as a status line with counts and totals.
+- Give every action an `icon`, and give every delete action `Action.Style.Destructive`.
 
-```ts
-const parts = [
-  values.autoCleanup ? "Launched" : "Launched (persistent)",
-  `profile ${profileId}`,
-];
-if (flagCount > 0) parts.push(`${flagCount} flag${flagCount === 1 ? "" : "s"}`);
-await showHUD(parts.join(" · "));
-```
-
-## Rule 2: Shortcut on every action
-
-The first `<Action>` in an `<ActionPanel>` is invoked by ⏎ automatically — it doesn't need a `shortcut` prop. **Every other action** must declare one. Stick to Raycast's conventions so users don't have to relearn bindings per command:
-
-| Intent                       | Shortcut                                    |
-| ---------------------------- | ------------------------------------------- |
-| Primary (only one per panel) | ⏎ (implicit — no `shortcut` prop)           |
-| Alternate primary / edit     | `{ modifiers: ["cmd"], key: "return" }`     |
-| Copy secondary content       | `{ modifiers: ["cmd", "shift"], key: "c" }` |
-| Open in Finder               | `{ modifiers: ["cmd"], key: "o" }`          |
-| Refresh list                 | `{ modifiers: ["cmd"], key: "r" }`          |
-| Custom tool action           | `{ modifiers: ["cmd", "shift"], key: "k" }` (plain ⌘K is reserved by Raycast for the ActionPanel) |
-| Back to root                 | `{ modifiers: ["cmd"], key: "[" }`          |
-| Destructive — single item    | `{ modifiers: ["ctrl"], key: "x" }`         |
-| Destructive — bulk / clear   | `{ modifiers: ["cmd", "shift"], key: "delete" }` or `"backspace"` |
-| Reset form                   | `{ modifiers: ["cmd", "shift"], key: "r" }` |
-| Navigate into subcommand     | First letter of name: ⌘L, ⌘R, ⌘M, ⌘I… (avoid ⌘P and ⌘K — both reserved by Raycast) |
-
-Prefer `Action.Style.Destructive` on any delete/clear/remove — Raycast colors it red and confirms via ⌘K before firing.
-
-### Root-list navigation
-
-For a root List that routes into subviews (like `tempchrome.tsx`), bind each child `Action.Push` to a letter shortcut matching its title. Expose the shortcut to the user via an `accessories={[{ tag: "⌘L" }]}` badge — Raycast doesn't surface push shortcuts in the row itself.
-
-## Rule 3: Persistent context per view
-
-Lists and Forms own their top chrome, not their bottom. Set these on every `<List>` / `<Form>` / `<Detail>`:
-
-- `navigationTitle` — what view the user is in (persists in the title bar).
-- `searchBarPlaceholder` — doubles as a status line: counts, totals, hints (e.g. `"${count} profile(s) · ${idleCount} idle · ${formatBytes(total)}"`).
-- `<List.Item accessories>` — per-row badges for state (`Idle`, `In use`, `Cleans on exit`, size, timestamp).
-- `<List.Item subtitle>` — one-line "what this does" description on root menu items.
-
-## Checklist for every new action
-
-When adding any `<Action>`, verify:
-
-- [ ] **Feedback** — does the user see a toast, HUD, or state change that confirms the action ran?
-- [ ] **Failure path** — is thrown-error handled with `showFailureToast`?
-- [ ] **Shortcut** — does it have `shortcut={...}` (or is it *the* primary ⏎ action)?
-- [ ] **Style** — is `Action.Style.Destructive` set on any delete/clear?
-- [ ] **Confirmation** — does destructive work go through `confirmAlert` first?
-- [ ] **Icon** — is there an `icon={Icon.X}` so the panel reads at a glance?
-- [ ] **Quantitative detail** — on bulk ops, does the success toast include count + freed size / affected entries?
-
-## Reference implementations in this repo
-
-- **Animated → Success with freed size**: `raycast/src/profiles/ProfileList.tsx` — `handleDelete`, `handleDeleteAll`
-- **HUD for no-view command**: `raycast/src/launch.ts` — `launchWithValues`
-- **Form reset via `key` remount**: `raycast/src/options/LaunchOptionsForm.tsx` — `handleReset`
-- **Root-list letter-key navigation + `accessories` badges**: `raycast/src/tempchrome.tsx`
-- **Quantitative clear feedback**: `raycast/src/options/RecentLaunchesList.tsx` — `handleClear`
-
-## Anti-patterns
-
-- ❌ Silent `await doSomething()` — no toast, no HUD, no state change. User doesn't know it ran.
-- ❌ `showToast({ title: "Done" })` with no detail on a destructive / bulk op. Count what changed.
-- ❌ Two actions with the same shortcut in one `ActionPanel` — Raycast silently drops one.
-- ❌ Using `showToast` in a `no-view` command — the panel is gone before the toast renders. Use `showHUD`.
-- ❌ Hand-writing destructive confirm dialogs — always go through `confirmAlert` with `Alert.ActionStyle.Destructive`.
+Examples: `handleDeleteAll` in `raycast/src/profiles/ProfileList.tsx`, and `launchWithValues` in `raycast/src/launch.ts`.
