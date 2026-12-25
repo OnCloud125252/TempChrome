@@ -14,11 +14,10 @@ TempChrome is a macOS shell utility that launches Chromium with temporary, isola
 
 ## Project Structure
 
-- `tempchrome.sh` — core launcher script (~261 lines)
+- `cli/tempchrome.sh` — core launcher script
 - `raycast/` — Raycast extension (active development target). Ships as-is to the Raycast monorepo, so keep dev-only files out. See `docs/raycast-extension.md`.
 - `tools/` — repo tooling that must not ship inside the extension
-- `cli/` — placeholder for future CLI wrapper
-- `.claude/skills/` — Claude Code skills (raycast-extension already exists)
+- `.agents/skills/` — agent skills: `raycast-extension` (traps and API references) and `raycast-ux-feedback` (UX policy). `.claude/skills` is a symlink to it.
 
 ## File Operations (TypeScript/JavaScript)
 
