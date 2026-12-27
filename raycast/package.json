@@ -4,7 +4,7 @@
   "title": "TempChrome",
   "description": "Launch Chromium with temporary, isolated profiles",
   "author": "alex_liao_oncloud",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "categories": [
     "Applications",
     "Developer Tools"
