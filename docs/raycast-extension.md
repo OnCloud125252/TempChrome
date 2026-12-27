@@ -13,14 +13,7 @@ The Install action runs a native TypeScript installer (`src/chromium/installer.t
 
 ## UX Policy — toasts + shortcut hints are mandatory
 
-Raycast doesn't expose a customizable status bar, so we lean on **toasts** (or HUDs) and **keyboard shortcuts** to communicate state and discoverability. Every user-triggered action in `raycast/src/` MUST wire up **both**:
-
-1. **Feedback** — an animated → success/failure `Toast` for view commands, or `showHUD` for `no-view` commands. Failure paths go through `showFailureToast` from `@raycast/utils`. Bulk destructive ops must report quantitative detail (count, freed bytes) in the success toast.
-2. **A keyboard shortcut** — every `<Action>` except the single ⏎-primary per `<ActionPanel>` must declare `shortcut={...}` using the project's convention table.
-
-Additionally, every `<List>` / `<Form>` sets `navigationTitle` and uses `searchBarPlaceholder` as a status line where it helps (counts, totals). Root-list push actions expose their shortcut via `accessories={[{ tag: "⌘X" }]}` so users don't have to open the ⌘K panel to discover them.
-
-**The full convention table, anti-patterns, and reference implementations live in the `raycast-ux-feedback` skill** (`.claude/skills/raycast-ux-feedback/SKILL.md`). When adding or modifying any action, load that skill and follow its checklist.
+Every user-triggered action in `raycast/src/` gives feedback (a toast or a HUD) and has a keyboard shortcut, because Raycast has no status bar that an extension can change. The rules and the shortcut table are in [`.agents/skills/raycast-ux-feedback/SKILL.md`](../.agents/skills/raycast-ux-feedback/SKILL.md).
 
 ## Development
 
